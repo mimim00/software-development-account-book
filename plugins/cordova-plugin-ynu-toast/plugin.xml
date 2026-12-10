@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  自定义 Cordova 插件：cordova-plugin-ynu-toast
+  功能：在 Android 上显示原生 Toast 提示
+  调用方式（JS）：cordova.plugins.ynuToast.show("保存成功");
+-->
+<plugin xmlns="http://apache.org/cordova/ns/plugins/1.0"
+        id="cordova-plugin-ynu-toast"
+        version="1.0.0">
+    <name>YnuToast</name>
+    <description>云大记账本自定义插件：Android 原生 Toast 提示</description>
+    <license>MIT</license>
+    <keywords>ynu,toast</keywords>
+
+    <!-- JS 模块：clobbers 到 cordova.plugins.ynuToast -->
+    <js-module src="www/ynuToast.js" name="ynuToast">
+        <clobbers target="cordova.plugins.ynuToast" />
+    </js-module>
+
+    <!-- Android 平台实现 -->
+    <platform name="android">
+        <!-- 在 AndroidManifest/配置中注册 feature，指向 Java 类 -->
+        <config-file target="res/xml/config.xml" parent="/*">
+            <feature name="YnuToast">
+                <param name="android-package" value="org.ynu.toast.YnuToast"/>
+            </feature>
+        </config-file>
+        <!-- 拷贝 Java 源码到工程 -->
+        <source-file src="src/android/YnuToast.java" target-dir="src/org/ynu/toast"/>
+    </platform>
+</plugin>

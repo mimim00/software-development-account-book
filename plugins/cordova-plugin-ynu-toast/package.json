@@ -1,0 +1,17 @@
+{
+  "name": "cordova-plugin-ynu-toast",
+  "version": "1.0.0",
+  "description": "云大记账本自定义插件：Android 原生 Toast 提示",
+  "cordova": {
+    "id": "cordova-plugin-ynu-toast",
+    "platforms": [
+      "android"
+    ]
+  },
+  "keywords": [
+    "ecosystem:cordova",
+    "cordova-android",
+    "toast"
+  ],
+  "license": "Apache-2.0"
+}

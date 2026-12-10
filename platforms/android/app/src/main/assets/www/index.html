@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <!-- 移动端视口：适配手机屏幕，禁止用户缩放 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <!-- 内容安全策略：只允许本地资源（本地打包 Bootstrap/ECharts），离线可用 -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: file: gap: cdvfile: https://ssl.gstatic.com 'unsafe-inline'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; media-src *; img-src 'self' data: file: cdvfile: blob:">
+  <title>云大记账本</title>
+  <!-- 本地打包的 Bootstrap 5（lead 放入 lib 目录） -->
+  <link rel="stylesheet" href="lib/bootstrap/bootstrap.min.css">
+  <link rel="stylesheet" href="lib/bootstrap-icons/bootstrap-icons.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- ==================== 账单列表视图（首页） ==================== -->
+  <div id="view-bills" class="view">
+    <!-- 顶栏 -->
+    <header class="app-header">
+      <h1 class="app-title">云大记账本</h1>
+    </header>
+
+    <!-- 本月收支汇总卡片 -->
+    <div class="summary-card">
+      <div class="summary-item">
+        <span class="summary-label">本月收入</span>
+        <span id="sum-income" class="summary-value text-income">¥0.00</span>
+      </div>
+      <div class="summary-item">
+        <span class="summary-label">本月支出</span>
+        <span id="sum-expense" class="summary-value text-expense">¥0.00</span>
+      </div>
+      <div class="summary-item">
+        <span class="summary-label">本月结余</span>
+        <span id="sum-balance" class="summary-value">¥0.00</span>
+      </div>
+    </div>
+
+    <!-- 筛选与搜索工具条 -->
+    <div class="filter-toolbar">
+      <div class="filter-row">
+        <input type="date" id="filter-start" class="form-control form-control-sm" aria-label="开始日期">
+        <span class="filter-sep">至</span>
+        <input type="date" id="filter-end" class="form-control form-control-sm" aria-label="结束日期">
+        <button id="btn-filter-reset" class="btn btn-sm btn-outline-secondary" title="清除日期筛选"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <div class="filter-row">
+        <div class="input-group input-group-sm">
+          <span class="input-group-text"><i class="bi bi-search"></i></span>
+          <input type="text" id="search-input" class="form-control" placeholder="搜索备注/金额/时间…">
+        </div>
+      </div>
+    </div>
+
+    <!-- 账单列表（JS 渲染，按时间倒序） -->
+    <div id="bill-list" class="bill-list"></div>
+
+    <!-- 悬浮新增按钮 -->
+    <button id="fab-add" class="fab" aria-label="记一笔"><i class="bi bi-plus-lg"></i></button>
+  </div>
+
+  <!-- ==================== 记账表单视图（新增/编辑共用） ==================== -->
+  <div id="view-form" class="view d-none">
+    <header class="app-header">
+      <button id="btn-form-back" class="btn btn-sm btn-header"><i class="bi bi-chevron-left"></i> 返回</button>
+      <h1 id="form-title" class="app-title">记一笔</h1>
+    </header>
+
+    <div class="form-wrap">
+      <!-- 收支类型切换 -->
+      <div class="btn-group w-100 mb-3" role="group">
+        <button type="button" id="type-expense" class="btn btn-expense active">支出</button>
+        <button type="button" id="type-income" class="btn btn-income">收入</button>
+      </div>
+
+      <!-- 分类宫格（JS 动态渲染） -->
+      <label class="form-label">分类</label>
+      <div id="category-grid" class="category-grid mb-3"></div>
+
+      <!-- 金额 -->
+      <label class="form-label" for="input-money">金额（元）</label>
+      <input id="input-money" type="text" inputmode="decimal" class="form-control mb-3" placeholder="0.00">
+
+      <!-- 备注 -->
+      <label class="form-label" for="input-remark">备注</label>
+      <input id="input-remark" type="text" class="form-control mb-3" placeholder="选填，例如：午饭" maxlength="50">
+
+      <!-- 语音备注 -->
+      <label class="form-label">语音备注</label>
+      <div id="audio-area" class="media-area mb-3">
+        <button type="button" id="btn-record" class="btn btn-outline-primary btn-sm"><i class="bi bi-mic-fill"></i> 开始录音</button>
+        <button type="button" id="btn-play-audio" class="btn btn-outline-secondary btn-sm d-none"><i class="bi bi-play-fill"></i> 播放</button>
+        <button type="button" id="btn-del-audio" class="btn btn-outline-danger btn-sm d-none"><i class="bi bi-trash"></i></button>
+        <span id="audio-status" class="media-status">未录音</span>
+      </div>
+
+      <!-- 图片凭证 -->
+      <label class="form-label">图片凭证（小票照片）</label>
+      <div id="img-area" class="media-area mb-3">
+        <button type="button" id="btn-camera" class="btn btn-outline-primary btn-sm"><i class="bi bi-camera-fill"></i> 拍照</button>
+        <button type="button" id="btn-gallery" class="btn btn-outline-primary btn-sm"><i class="bi bi-images"></i> 相册</button>
+        <button type="button" id="btn-del-img" class="btn btn-outline-danger btn-sm d-none"><i class="bi bi-trash"></i></button>
+        <div id="img-preview-box" class="d-none">
+          <img id="img-preview" class="img-preview" alt="凭证预览">
+        </div>
+      </div>
+
+      <p id="form-error" class="text-danger small"></p>
+      <button type="button" id="btn-save" class="btn btn-primary w-100 btn-lg-pad">保 存</button>
+    </div>
+  </div>
+
+  <!-- ==================== 统计视图 ==================== -->
+  <div id="view-stats" class="view d-none">
+    <header class="app-header"><h1 class="app-title">月度统计</h1></header>
+
+    <div class="form-wrap">
+      <!-- 月份选择 -->
+      <input type="month" id="stats-month" class="form-control mb-3" aria-label="统计月份">
+
+      <!-- 本月三大指标 -->
+      <div class="stats-cards mb-3">
+        <div class="stats-card">
+          <span class="summary-label">本月收入</span>
+          <span id="stats-income" class="summary-value text-income">¥0.00</span>
+        </div>
+        <div class="stats-card">
+          <span class="summary-label">本月支出</span>
+          <span id="stats-expense" class="summary-value text-expense">¥0.00</span>
+        </div>
+        <div class="stats-card">
+          <span class="summary-label">本月结余</span>
+          <span id="stats-balance" class="summary-value">¥0.00</span>
+        </div>
+      </div>
+
+      <!-- 饼图类型切换 -->
+      <div class="btn-group w-100 mb-2" role="group">
+        <button type="button" id="pie-type-expense" class="btn btn-sm btn-outline-primary active">支出占比</button>
+        <button type="button" id="pie-type-income" class="btn btn-sm btn-outline-primary">收入占比</button>
+      </div>
+
+      <!-- ECharts 饼图容器（不可用时降级为文本表格 #stats-detail-fallback） -->
+      <div id="pie-chart" class="pie-chart"></div>
+      <div id="stats-detail-fallback"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 分类管理视图 ==================== -->
+  <div id="view-categories" class="view d-none">
+    <header class="app-header"><h1 class="app-title">分类管理</h1></header>
+
+    <div class="form-wrap">
+      <h6 class="group-title"><i class="bi bi-dash-circle text-expense"></i> 支出分类（可设月度预算）</h6>
+      <div id="cat-list-expense" class="cat-list mb-3"></div>
+
+      <h6 class="group-title"><i class="bi bi-plus-circle text-income"></i> 收入分类</h6>
+      <div id="cat-list-income" class="cat-list mb-3"></div>
+
+      <!-- 新增分类 -->
+      <div class="input-group mb-2">
+        <select id="new-cat-type" class="form-select" style="max-width:110px">
+          <option value="expense">支出</option>
+          <option value="income">收入</option>
+        </select>
+        <input type="text" id="new-cat-name" class="form-control" placeholder="新分类名称">
+        <input type="number" id="new-cat-budget" class="form-control" placeholder="月预算(元,可空)" style="max-width:150px">
+        <button id="btn-add-cat" class="btn btn-primary"><i class="bi bi-plus-lg"></i></button>
+      </div>
+      <p class="text-muted small">提示：预算仅对支出分类生效；删除分类不影响已有账单记录。</p>
+    </div>
+  </div>
+
+  <!-- ==================== 设置视图 ==================== -->
+  <div id="view-settings" class="view d-none">
+    <header class="app-header"><h1 class="app-title">设置</h1></header>
+
+    <div class="form-wrap">
+      <!-- 深色模式 -->
+      <div class="settings-item">
+        <div>
+          <div class="settings-name"><i class="bi bi-moon-stars"></i> 深色模式</div>
+          <div class="settings-desc">切换后立即生效并保存</div>
+        </div>
+        <div class="form-check form-switch">
+          <input class="form-check-input" type="checkbox" id="switch-dark" role="switch">
+        </div>
+      </div>
+
+      <!-- 数据导出 -->
+      <div class="settings-item">
+        <div>
+          <div class="settings-name"><i class="bi bi-filetype-csv"></i> 导出账单 CSV</div>
+          <div class="settings-desc">导出全部账单到系统下载目录，可在电脑上打开</div>
+        </div>
+        <button id="btn-export-csv" class="btn btn-sm btn-outline-primary">导出</button>
+      </div>
+
+      <!-- 备份 / 恢复 -->
+      <div class="settings-item">
+        <div>
+          <div class="settings-name"><i class="bi bi-cloud-arrow-up"></i> 备份数据 (JSON)</div>
+          <div class="settings-desc">导出全部账单、分类与配置</div>
+        </div>
+        <button id="btn-backup" class="btn btn-sm btn-outline-primary">备份</button>
+      </div>
+      <div class="settings-item">
+        <div>
+          <div class="settings-name"><i class="bi bi-cloud-arrow-down"></i> 恢复数据</div>
+          <div class="settings-desc">选择之前备份的 JSON 文件，覆盖当前数据</div>
+        </div>
+        <label class="btn btn-sm btn-outline-primary mb-0">
+          选择文件
+          <input type="file" id="input-restore" accept=".json,application/json" class="d-none">
+        </label>
+      </div>
+
+      <!-- 关于 -->
+      <div class="about-card mt-3">
+        <h6 class="group-title">关于</h6>
+        <p class="mb-1">云大记账本 v1.0.0</p>
+        <p class="mb-1">本地语音记账 App · 数据保存在手机本地</p>
+        <p class="mb-1">技术栈：Cordova + Bootstrap 5 + ECharts + IndexedDB</p>
+        <p class="mb-0">课程：软件开发 · 期末大作业</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 底部导航 ==================== -->
+  <nav id="bottom-nav" class="bottom-nav">
+    <button class="nav-item active" data-view="view-bills"><i class="bi bi-journal-text"></i><span>账单</span></button>
+    <button class="nav-item" data-view="view-stats"><i class="bi bi-pie-chart-fill"></i><span>统计</span></button>
+    <button class="nav-item" data-view="view-categories"><i class="bi bi-tags-fill"></i><span>分类</span></button>
+    <button class="nav-item" data-view="view-settings"><i class="bi bi-gear-fill"></i><span>设置</span></button>
+  </nav>
+
+  <!-- ==================== 删除确认 Modal（Bootstrap） ==================== -->
+  <div class="modal fade" id="modal-confirm" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="modal-confirm-title">确认操作</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+        </div>
+        <div class="modal-body" id="modal-confirm-body">确定要执行该操作吗？</div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+          <button type="button" class="btn btn-danger" id="modal-confirm-ok">确定</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 分类编辑 Modal ==================== -->
+  <div class="modal fade" id="modal-cat" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">编辑分类</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+        </div>
+        <div class="modal-body">
+          <label class="form-label">分类名称</label>
+          <input type="text" id="modal-cat-name" class="form-control mb-2">
+          <label class="form-label" id="modal-cat-budget-label">月度预算（元，0 表示不限制）</label>
+          <input type="number" id="modal-cat-budget" class="form-control" min="0">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+          <button type="button" class="btn btn-primary" id="modal-cat-ok">保存</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HTML toast 容器（原生 Toast 不可用时的降级提示） -->
+  <div id="html-toast" class="html-toast"></div>
+
+  <!-- 本地打包的 Bootstrap / ECharts（lead 放入 lib 目录） -->
+  <script src="lib/bootstrap/bootstrap.bundle.min.js"></script>
+  <script src="lib/echarts/echarts.min.js"></script>
+  <!-- Cordova 运行时注入的 cordova.js（浏览器调试时不存在，脚本内做兼容） -->
+  <script src="cordova.js"></script>
+  <!-- 应用脚本（分层加载） -->
+  <script src="js/db.js"></script>
+  <script src="js/plugins.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/stats.js"></script>
+  <script src="js/categories.js"></script>
+  <script src="js/settings.js"></script>
+</body>
+</html>

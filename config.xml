@@ -1,0 +1,24 @@
+<?xml version='1.0' encoding='utf-8'?>
+<widget id="org.ynu.ledger" version="1.0.0" xmlns="http://www.w3.org/ns/widgets" xmlns:cdv="http://cordova.apache.org/ns/1.0">
+    <!-- 应用名称：云大记账本 -->
+    <name>云大记账本</name>
+    <description>
+        云大记账本——个人收支记账 Android 应用（Cordova 混合开发课程项目）
+    </description>
+    <author email="student@ynu.edu.cn" href="https://www.ynu.edu.cn">
+        云大软件开发课程组
+    </author>
+    <!-- 启动页面：单页应用 index.html -->
+    <content src="index.html" />
+    <access origin="*" />
+    <allow-intent href="http://*/*" />
+    <allow-intent href="https://*/*" />
+    <allow-intent href="tel:*" />
+    <allow-intent href="sms:*" />
+    <!-- 竖屏显示 -->
+    <preference name="Orientation" value="portrait" />
+    <!-- 允许 WebView 直接加载 file:// 本地文件（拍照/相册凭证、录音等本地文件预览显示所需；cordova-android 11+ 默认 https://localhost 会拦截 file:// 图片） -->
+    <preference name="AndroidInsecureFileModeEnabled" value="true" />
+    <!-- 固定 androidx.core 版本（默认 1.6.+ 动态版本需联网解析元数据，1.6.0 已本地缓存，离线可构建） -->
+    <preference name="ANDROIDX_CORE_VERSION" value="1.6.0" />
+</widget>
